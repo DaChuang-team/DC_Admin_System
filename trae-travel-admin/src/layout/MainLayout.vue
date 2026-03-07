@@ -49,7 +49,7 @@
             <el-dropdown>
               <span class="user-info">
                 <el-avatar :size="32" :src="userInfo.avatar" />
-                <span class="username">{{ userInfo.nickname }}</span>
+                <span class="username">{{ (userInfo as any).adminName || (userInfo as any).nickname || '管理员' }}</span>
               </span>
               <template #dropdown>
                 <el-dropdown-menu>

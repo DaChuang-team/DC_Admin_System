@@ -15,7 +15,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         // 这里的 target 是你后端的实际地址
-        target: 'http://localhost:8082',
+        target: 'http://localhost:9090',
         // 是否允许跨域
         changeOrigin: true,
         // 如果后端接口没有 /api 前缀，可以开启下面的 rewrite

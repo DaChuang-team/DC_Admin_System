@@ -18,7 +18,7 @@
         </div>
       </template>
       
-      <el-table :data="orderList" style="width: 100%" v-loading="loading">
+      <el-table :data="paginatedOrderList" style="width: 100%" v-loading="loading">
         <el-table-column prop="id" label="订单号" width="120" />
         <el-table-column prop="productName" label="产品名称" width="180" />
         <el-table-column prop="username" label="用户" width="120" />
@@ -69,8 +69,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import request from '@/utils/request'
 
 // 表格数据
 const loading = ref(false)
@@ -80,6 +81,14 @@ const pageSize = ref(10)
 const currentPage = ref(1)
 const searchInput = ref('')
 
+// 分页数据
+const paginatedOrderList = computed(() => {
+  // 实现前端分页
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return orderList.value.slice(start, end)
+})
+
 // 初始化数据
 onMounted(() => {
   fetchOrderList()
@@ -88,38 +97,10 @@ onMounted(() => {
 // 获取订单列表
 const fetchOrderList = () => {
   loading.value = true
-  // 模拟API请求
+  // 暂时使用空数据，避免API调用导致的登录问题
   setTimeout(() => {
-    orderList.value = [
-      {
-        id: 'ORD20230101001',
-        productName: '三亚5日4晚自由行',
-        username: '张三',
-        amount: 3999.00,
-        status: 'completed',
-        paymentMethod: '微信支付',
-        createTime: '2023-01-01 12:00:00'
-      },
-      {
-        id: 'ORD20230102002',
-        productName: '丽江古城3日游',
-        username: '李四',
-        amount: 2499.00,
-        status: 'pending',
-        paymentMethod: '支付宝',
-        createTime: '2023-01-02 12:00:00'
-      },
-      {
-        id: 'ORD20230103003',
-        productName: '西藏拉萨7日深度游',
-        username: '王五',
-        amount: 5999.00,
-        status: 'cancelled',
-        paymentMethod: '银行卡',
-        createTime: '2023-01-03 12:00:00'
-      }
-    ]
-    total.value = 3
+    orderList.value = []
+    total.value = 0
     loading.value = false
   }, 500)
 }
@@ -234,8 +215,6 @@ const handleCancel = (row) => {
 </script>
 
 <style scoped>
-.order-management {
-}
 
 .card-header {
   display: flex;

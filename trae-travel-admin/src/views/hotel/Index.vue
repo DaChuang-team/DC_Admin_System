@@ -13,56 +13,37 @@
             />
           </div>
           <div class="header-right">
-            <el-upload
-              class="import-upload"
-              action="#"
-              :auto-upload="false"
-              :on-change="handleImport"
-              :show-file-list="false"
-              accept=".csv, .xlsx, .xls"
-            >
-              <el-button type="success" icon="Upload">导入数据</el-button>
-            </el-upload>
-            <el-button type="primary" icon="Plus" @click="handleAdd" style="margin-left: 10px">添加酒店/民宿</el-button>
+            <el-button type="primary" icon="Plus" @click="handleAdd">添加酒店/民宿</el-button>
           </div>
         </div>
       </template>
 
       <el-table :data="filteredHotelList" style="width: 100%" v-loading="loading">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="name" label="名称" width="150" show-overflow-tooltip />
-        <el-table-column prop="address" label="地址" width="200" show-overflow-tooltip />
+        <el-table-column prop="attractionId" label="ID" width="80" />
+        <el-table-column prop="attractionName" label="名称" width="150" show-overflow-tooltip />
+        <el-table-column prop="attractionDescription" label="描述" width="200" show-overflow-tooltip />
         <el-table-column label="位置 (经/纬)" width="150">
           <template #default="scope">
             {{ scope.row.longitude }} / {{ scope.row.latitude }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="price" label="价格" width="100">
-          <template #default="scope">
-            ¥{{ scope.row.price }}
           </template>
         </el-table-column>
         <el-table-column label="图片" width="100">
           <template #default="scope">
             <el-image 
               style="width: 50px; height: 50px; border-radius: 4px" 
-              :src="scope.row.imageUrl" 
-              :preview-src-list="[scope.row.imageUrl]"
+              :src="scope.row.attractionImageURL" 
+              :preview-src-list="[scope.row.attractionImageURL]"
               preview-teleported
               fit="cover"
             />
           </template>
         </el-table-column>
-        <el-table-column prop="phone" label="联系电话" width="120" />
-        <el-table-column prop="isAccepting" label="是否接待" width="100">
+        <el-table-column prop="attractionRating" label="评分" width="150">
           <template #default="scope">
-            <el-tag :type="scope.row.isAccepting ? 'success' : 'danger'">
-              {{ scope.row.isAccepting ? '接待中' : '暂停接待' }}
-            </el-tag>
+            <el-rate v-model="scope.row.attractionRating" disabled show-score text-color="#ff9900" :max="5" />
           </template>
         </el-table-column>
-        <el-table-column prop="source" label="数据来源" width="120" />
-        <el-table-column prop="updateTime" label="更新时间" width="160" />
+        <el-table-column prop="attractionRegion" label="区域" width="120" />
         <el-table-column label="操作" width="150" fixed="right">
           <template #default="scope">
             <el-button size="small" @click="handleEdit(scope.row)">编辑</el-button>
@@ -89,11 +70,11 @@
       width="600px"
     >
       <el-form :model="hotelForm" label-width="100px" :rules="rules" ref="hotelFormRef">
-        <el-form-item label="酒店名称" prop="name">
-          <el-input v-model="hotelForm.name" />
+        <el-form-item label="酒店名称" prop="attractionName">
+          <el-input v-model="hotelForm.attractionName" :disabled="dialogType === 'edit'" />
         </el-form-item>
-        <el-form-item label="地址" prop="address">
-          <el-input v-model="hotelForm.address" />
+        <el-form-item label="描述" prop="attractionDescription">
+          <el-input v-model="hotelForm.attractionDescription" type="textarea" :rows="3" />
         </el-form-item>
         <el-row :gutter="20">
           <el-col :span="12">
@@ -107,29 +88,17 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="价格" prop="price">
-              <el-input-number v-model="hotelForm.price" :min="0" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="是否接待" prop="isAccepting">
-              <el-switch v-model="hotelForm.isAccepting" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="联系电话" prop="phone">
-          <el-input v-model="hotelForm.phone" />
+        <el-form-item label="图片链接" prop="attractionImageURL">
+          <el-input v-model="hotelForm.attractionImageURL" />
         </el-form-item>
-        <el-form-item label="图片链接" prop="imageUrl">
-          <el-input v-model="hotelForm.imageUrl" />
+        <el-form-item label="评分" prop="attractionRating">
+          <el-input-number v-model="hotelForm.attractionRating" :precision="1" :step="0.1" :max="5" :min="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="第三方链接" prop="thirdPartyLink">
-          <el-input v-model="hotelForm.thirdPartyLink" />
+        <el-form-item label="标签" prop="attractionTag">
+          <el-input v-model="hotelForm.attractionTag" disabled />
         </el-form-item>
-        <el-form-item label="数据来源" prop="source">
-          <el-input v-model="hotelForm.source" />
+        <el-form-item label="区域" prop="attractionRegion">
+          <el-input v-model="hotelForm.attractionRegion" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -146,6 +115,7 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Upload } from '@element-plus/icons-vue'
+import request from '@/utils/request'
 
 const loading = ref(false)
 const hotelList = ref([])
@@ -159,30 +129,33 @@ const dialogType = ref('add')
 const hotelFormRef = ref(null)
 
 const hotelForm = reactive({
-  id: null,
-  name: '',
-  address: '',
-  longitude: '',
+  attractionId: null,
+  attractionName: '',
+  attractionDescription: '',
   latitude: '',
-  price: 0,
-  imageUrl: '',
-  phone: '',
-  thirdPartyLink: '',
-  isAccepting: true,
-  source: '手动录入'
+  longitude: '',
+  attractionImageURL: '',
+  attractionTag: 'Hotel',
+  attractionRating: 4.5,
+  attractionRegion: ''
 })
 
 const rules = {
-  name: [{ required: true, message: '请输入酒店名称', trigger: 'blur' }],
-  address: [{ required: true, message: '请输入地址', trigger: 'blur' }],
-  price: [{ required: true, message: '请输入价格', trigger: 'blur' }]
+  attractionName: [{ required: true, message: '请输入酒店名称', trigger: 'blur' }],
+  attractionDescription: [{ required: true, message: '请输入描述', trigger: 'blur' }],
+  attractionRegion: [{ required: true, message: '请输入区域', trigger: 'blur' }]
 }
 
 const filteredHotelList = computed(() => {
-  return hotelList.value.filter(item => 
-    item.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-    item.address.toLowerCase().includes(searchQuery.value.toLowerCase())
+  const filtered = hotelList.value.filter(item => 
+    item.attractionName.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+    item.attractionDescription.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+    item.attractionRegion.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
+  // 实现前端分页
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return filtered.slice(start, end)
 })
 
 onMounted(() => {
@@ -191,57 +164,36 @@ onMounted(() => {
 
 const fetchHotelList = () => {
   loading.value = true
-  // 模拟 API 请求
-  setTimeout(() => {
-    hotelList.value = [
-      {
-        id: 1,
-        name: '三亚亚特兰蒂斯酒店',
-        address: '海南省三亚市海棠湾海棠北路36号',
-        longitude: '109.73',
-        latitude: '18.33',
-        price: 2588,
-        imageUrl: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500&q=80',
-        phone: '0898-88986666',
-        thirdPartyLink: 'https://www.ctrip.com',
-        isAccepting: true,
-        source: '携程导入',
-        updateTime: '2023-10-20 12:00:00'
-      },
-      {
-        id: 2,
-        name: '丽江悦榕庄',
-        address: '云南省丽江市束河悦榕路',
-        longitude: '100.20',
-        latitude: '26.92',
-        price: 3200,
-        imageUrl: 'https://images.unsplash.com/photo-1582719478250-c89cae4df85b?w=500&q=80',
-        phone: '0888-5331111',
-        thirdPartyLink: 'https://www.meituan.com',
-        isAccepting: true,
-        source: '美团导入',
-        updateTime: '2023-10-21 10:00:00'
+  request.get('/api/hotels/all')
+    .then(response => {
+      if (response.code === 200) {
+        hotelList.value = response.data
+        total.value = hotelList.value.length
+      } else {
+        ElMessage.error('获取酒店数据失败')
       }
-    ]
-    total.value = hotelList.value.length
-    loading.value = false
-  }, 500)
+    })
+    .catch(error => {
+      ElMessage.error('网络错误，请稍后重试')
+      console.error('获取酒店数据失败:', error)
+    })
+    .finally(() => {
+      loading.value = false
+    })
 }
 
 const handleAdd = () => {
   dialogType.value = 'add'
   Object.assign(hotelForm, {
-    id: null,
-    name: '',
-    address: '',
-    longitude: '',
+    attractionId: null,
+    attractionName: '',
+    attractionDescription: '',
     latitude: '',
-    price: 0,
-    imageUrl: '',
-    phone: '',
-    thirdPartyLink: '',
-    isAccepting: true,
-    source: '手动录入'
+    longitude: '',
+    attractionImageURL: '',
+    attractionTag: 'Hotel',
+    attractionRating: 4.5,
+    attractionRegion: ''
   })
   dialogVisible.value = true
 }
@@ -256,8 +208,14 @@ const handleDelete = (row) => {
   ElMessageBox.confirm('确定要删除该酒店/民宿吗？', '提示', {
     type: 'warning'
   }).then(() => {
-    hotelList.value = hotelList.value.filter(item => item.id !== row.id)
-    ElMessage.success('删除成功')
+    // 暂时使用前端模拟删除，避免API调用导致的登录问题
+    loading.value = true
+    setTimeout(() => {
+      hotelList.value = hotelList.value.filter(item => item.attractionId !== row.attractionId)
+      total.value = hotelList.value.length
+      ElMessage.success('删除成功')
+      loading.value = false
+    }, 500)
   })
 }
 
@@ -265,46 +223,34 @@ const submitForm = () => {
   hotelFormRef.value.validate(valid => {
     if (valid) {
       if (dialogType.value === 'add') {
-        const newHotel = {
-          ...hotelForm,
-          id: hotelList.value.length + 1,
-          updateTime: new Date().toLocaleString()
-        }
-        hotelList.value.push(newHotel)
-        ElMessage.success('添加成功')
+        // 暂时使用前端模拟添加，避免API调用导致的登录问题
+        loading.value = true
+        setTimeout(() => {
+          const newHotel = {
+            ...hotelForm,
+            attractionId: hotelList.value.length + 1
+          }
+          hotelList.value.push(newHotel)
+          total.value = hotelList.value.length
+          ElMessage.success('添加成功')
+          loading.value = false
+          dialogVisible.value = false
+        }, 500)
       } else {
-        const index = hotelList.value.findIndex(item => item.id === hotelForm.id)
-        if (index !== -1) {
-          hotelList.value[index] = { ...hotelForm, updateTime: new Date().toLocaleString() }
-          ElMessage.success('修改成功')
-        }
+        // 暂时使用前端模拟编辑，避免API调用导致的登录问题
+        loading.value = true
+        setTimeout(() => {
+          const index = hotelList.value.findIndex(item => item.attractionId === hotelForm.attractionId)
+          if (index !== -1) {
+            hotelList.value[index] = { ...hotelForm }
+            ElMessage.success('修改成功')
+          }
+          loading.value = false
+          dialogVisible.value = false
+        }, 500)
       }
-      dialogVisible.value = false
     }
   })
-}
-
-const handleImport = (file) => {
-  ElMessage.info(`正在模拟导入文件: ${file.name}`)
-  setTimeout(() => {
-    ElMessage.success('导入成功（模拟）')
-    // 模拟增加一条数据
-    const importedHotel = {
-      id: hotelList.value.length + 1,
-      name: '导入的酒店 ' + (hotelList.value.length + 1),
-      address: '地址示例',
-      longitude: '120.00',
-      latitude: '30.00',
-      price: 999,
-      imageUrl: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=500&q=80',
-      phone: '13800000000',
-      thirdPartyLink: '#',
-      isAccepting: true,
-      source: '外部导入',
-      updateTime: new Date().toLocaleString()
-    }
-    hotelList.value.unshift(importedHotel)
-  }, 1000)
 }
 </script>
 

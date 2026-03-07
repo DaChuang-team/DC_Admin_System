@@ -3,79 +3,95 @@
     <el-card class="box-card">
       <template #header>
         <div class="card-header">
-          <span>用户管理</span>
-          <el-button type="primary" @click="handleAdd">添加用户</el-button>
+          <span>用户与权限管理</span>
+          <el-button v-if="activeTab === 'users'" type="primary" @click="handleAdd">添加用户</el-button>
         </div>
       </template>
-      
-      <el-table :data="userList" style="width: 100%" v-loading="loading">
-        <el-table-column label="ID" width="100">
-          <template #default="scope">
-            {{ scope.row.userId || scope.row.user_id || scope.row.id || '无' }}
-          </template>
-        </el-table-column>
-        <el-table-column label="用户名" width="150">
-          <template #default="scope">
-            {{ scope.row.userName || scope.row.user_name || '无' }}
-          </template>
-        </el-table-column>
-        <el-table-column label="手机号" width="150">
-          <template #default="scope">
-            {{ scope.row.userPhone || scope.row.user_phone || '无' }}
-          </template>
-        </el-table-column>
-        <el-table-column label="性别" width="100">
-          <template #default="scope">
-            {{ formatGender(scope.row) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="角色" width="120">
-          <template #default="scope">
-            <el-tag :type="scope.row.userPermissions === 1 ? 'warning' : 'info'">
-              {{ scope.row.userPermissions === 1 ? '管理员' : '普通用户' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="scope">
-            <el-tag :type="scope.row.userPermissions === -1 ? 'danger' : 'success'">
-              {{ scope.row.userPermissions === -1 ? '已封禁' : '正常' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="最近登录" width="180">
-          <template #default="scope">
-            {{ formatDate(scope.row.lastLoginAt || scope.row.last_login) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" width="180">
-          <template #default="scope">
-            {{ formatDate(scope.row.createTime || scope.row.create_time) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" min-width="180">
-          <template #default="scope">
-            <el-button size="small" @click="handleEdit(scope.row)">编辑</el-button>
-            <el-button 
-              size="small" 
-              type="danger" 
-              @click="handleDelete(scope.row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      
-      <div class="pagination-container" v-if="total > 0">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          :page-size="pageSize"
-          :current-page="currentPage"
-          :page-sizes="[5, 10, 20, 50]"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
+
+      <!-- 使用标签页区分普通用户和管理员 -->
+      <el-tabs v-model="activeTab" @tab-click="handleTabClick">
+        <!-- 1. 普通用户标签页 -->
+        <el-tab-pane label="用户列表" name="users">
+          <el-table :data="userList" style="width: 100%" v-loading="loading">
+            <el-table-column label="ID" width="100">
+              <template #default="scope">
+                {{ scope.row.userId || scope.row.user_id || scope.row.id || '无' }}
+              </template>
+            </el-table-column>
+            <el-table-column label="用户名" width="150">
+              <template #default="scope">
+                {{ scope.row.userName || scope.row.user_name || '无' }}
+              </template>
+            </el-table-column>
+            <el-table-column label="手机号" width="150">
+              <template #default="scope">
+                {{ scope.row.userPhone || scope.row.user_phone || '无' }}
+              </template>
+            </el-table-column>
+            <el-table-column label="性别" width="100">
+              <template #default="scope">
+                {{ formatGender(scope.row) }}
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="100">
+              <template #default="scope">
+                <el-tag :type="scope.row.userPermissions === -1 ? 'danger' : 'success'">
+                  {{ scope.row.userPermissions === -1 ? '已封禁' : '正常' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="最近登录" width="180">
+              <template #default="scope">
+                {{ formatDate(scope.row.lastLoginAt || scope.row.last_login) }}
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" min-width="180">
+              <template #default="scope">
+                <el-button size="small" @click="handleEdit(scope.row)">编辑</el-button>
+                <el-button size="small" type="danger" @click="handleDelete(scope.row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <div class="pagination-container" v-if="total > 0">
+            <el-pagination
+              background
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="total"
+              :page-size="pageSize"
+              :current-page="currentPage"
+              :page-sizes="[5, 10, 20, 50]"
+              @size-change="handleSizeChange"
+              @current-change="handleCurrentChange"
+            />
+          </div>
+        </el-tab-pane>
+
+        <!-- 2. 管理员账号标签页 (新增) -->
+        <el-tab-pane label="管理员列表" name="admins">
+          <el-table :data="adminList" style="width: 100%" v-loading="adminLoading">
+            <el-table-column property="admin_id" label="ID" width="100" />
+            <el-table-column property="admin_name" label="管理员账号" width="180" />
+            <el-table-column property="admin_role" label="角色权限" width="180">
+              <template #default="scope">
+                <el-tag :type="scope.row.admin_role === '最高管理员' ? 'danger' : 'warning'">
+                  {{ scope.row.admin_role }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="最后登录日期" width="200">
+              <template #default="scope">
+                {{ formatDate(scope.row.last_login) }}
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="120">
+              <template #default>
+                <el-tag type="success">活跃</el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
+      </el-tabs>
     </el-card>
     
     <!-- 用户表单对话框 -->
@@ -125,12 +141,44 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 // 1. 引入我们刚刚创建的请求工具
 import request from '@/utils/request'
 
-// 表格数据
+// 标签页控制
+const activeTab = ref('users')
+
+// 普通用户表格数据
 const loading = ref(false)
-const allUserData = ref([]) // 存储从后端获取的所有原始数据
+const allUserData = ref([]) 
 const total = ref(0)
 const pageSize = ref(10)
 const currentPage = ref(1)
+
+// 管理员表格数据 (新增)
+const adminLoading = ref(false)
+const adminList = ref([])
+
+// 切换标签页时的处理
+const handleTabClick = (tab) => {
+  if (tab.paneName === 'admins') {
+    fetchAdminList() // 切换到管理员标签时获取数据
+  } else {
+    fetchUserList() // 切换回用户标签时获取数据
+  }
+}
+
+// 获取管理员列表的函数 (新增)
+const fetchAdminList = async () => {
+  adminLoading.value = true
+  try {
+    // 调用后端管理员列表接口：http://localhost:8082/api/admins/all
+    const res = await request.get('/api/admins/all')
+    console.log('管理员数据:', res)
+    adminList.value = Array.isArray(res) ? res : (res.data || [])
+  } catch (error) {
+    console.error('获取管理员列表失败:', error)
+    ElMessage.error('获取管理员列表失败')
+  } finally {
+    adminLoading.value = false
+  }
+}
 
 // 计算属性：根据当前页码和每页条数，从 allUserData 中截取要显示的数据
 const userList = computed(() => {
